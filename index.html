@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Sound Mixer — Ambient Productivity</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a1a;
+    --surface: #12122a;
+    --surface2: #1a1a3e;
+    --border: #2a2a5a;
+    --accent: #7c5cfc;
+    --accent2: #5c9cfc;
+    --text: #e0e0f0;
+    --text2: #8888aa;
+    --glow: rgba(124, 92, 252, 0.3);
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  .bg-animation {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .bg-animation .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.15;
+    animation: float 20s ease-in-out infinite;
+  }
+  .bg-animation .orb:nth-child(1) {
+    width: 400px; height: 400px;
+    background: var(--accent);
+    top: -100px; left: -100px;
+    animation-delay: 0s;
+  }
+  .bg-animation .orb:nth-child(2) {
+    width: 300px; height: 300px;
+    background: var(--accent2);
+    bottom: -50px; right: -50px;
+    animation-delay: -7s;
+  }
+  .bg-animation .orb:nth-child(3) {
+    width: 250px; height: 250px;
+    background: #fc5c9c;
+    top: 50%; left: 50%;
+    animation-delay: -14s;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(50px, -30px) scale(1.1); }
+    50% { transform: translate(-20px, 50px) scale(0.95); }
+    75% { transform: translate(30px, 20px) scale(1.05); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  header h1 {
+    font-size: 2.4rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  header p {
+    color: var(--text2);
+    font-size: 1rem;
+    font-weight: 300;
+  }
+
+  .master-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 40px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+
+  .master-btn {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-size: 1.6rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .master-btn:hover {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 30px var(--glow);
+  }
+  .master-btn.playing {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 30px var(--glow);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 20px var(--glow); }
+    50% { box-shadow: 0 0 40px var(--glow), 0 0 60px rgba(124,92,252,0.15); }
+  }
+
+  .master-volume {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .master-volume label {
+    font-size: 0.85rem;
+    color: var(--text2);
+    font-weight: 500;
+  }
+  .master-volume input[type="range"] {
+    width: 120px;
+  }
+
+  .timer-display {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    min-width: 80px;
+    text-align: center;
+  }
+
+  .sounds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .sound-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    transition: all 0.3s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .sound-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .sound-card.active {
+    border-color: var(--accent);
+    background: var(--surface2);
+    box-shadow: 0 0 20px rgba(124,92,252,0.1);
+  }
+  .sound-card.active::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .sound-icon {
+    font-size: 2rem;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .sound-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+  }
+  .sound-desc {
+    font-size: 0.75rem;
+    color: var(--text2);
+    margin-bottom: 14px;
+  }
+  .sound-volume {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  .sound-volume::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .sound-volume::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+  }
+  .sound-volume::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: none;
+  }
+
+  .volume-value {
+    font-size: 0.7rem;
+    color: var(--text2);
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  .presets {
+    margin-bottom: 40px;
+  }
+  .presets h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  .presets-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.85rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .preset-btn:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+  .preset-btn.active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .focus-timer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 40px;
+  }
+  .focus-timer h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .timer-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .timer-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .timer-btn:hover { border-color: var(--accent); }
+  .timer-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .timer-time {
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    margin-left: auto;
+  }
+  .timer-action {
+    padding: 8px 20px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.85rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .timer-action:hover { opacity: 0.85; }
+
+  footer {
+    text-align: center;
+    color: var(--text2);
+    font-size: 0.75rem;
+    padding: 20px 0;
+  }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.6rem; }
+    .sounds-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .master-controls { flex-wrap: wrap; }
+    .timer-time { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-animation">
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+</div>
+
+<div class="container">
+  <header>
+    <h1>🎧 Focus Sound Mixer</h1>
+    <p>Mix ambient sounds to boost your productivity and focus</p>
+  </header>
+
+  <div class="master-controls">
+    <button class="master-btn" id="masterToggle" title="Play/Pause all">▶</button>
+    <div class="master-volume">
+      <label>🔊 Master</label>
+      <input type="range" id="masterVolume" min="0" max="100" value="70">
+    </div>
+    <div class="timer-display" id="sessionTimer">00:00</div>
+  </div>
+
+  <div class="presets">
+    <h2>✨ Quick Presets</h2>
+    <div class="presets-grid">
+      <button class="preset-btn" data-preset="deep-focus">🧠 Deep Focus</button>
+      <button class="preset-btn" data-preset="rainy-day">🌧️ Rainy Day</button>
+      <button class="preset-btn" data-preset="coffee-shop">☕ Coffee Shop</button>
+      <button class="preset-btn" data-preset="nature-walk">🌲 Nature Walk</button>
+      <button class="preset-btn" data-preset="night-calm">🌙 Night Calm</button>
+      <button class="preset-btn" data-preset="clear">✖️ Clear All</button>
+    </div>
+  </div>
+
+  <div class="sounds-grid" id="soundsGrid"></div>
+
+  <div class="focus-timer">
+    <h2>⏱️ Focus Timer</h2>
+    <div class="timer-controls">
+      <button class="timer-btn" data-minutes="15">15m</button>
+      <button class="timer-btn" data-minutes="25">25m</button>
+      <button class="timer-btn" data-minutes="45">45m</button>
+      <button class="timer-btn" data-minutes="60">60m</button>
+      <div class="timer-time" id="focusTimer">25:00</div>
+      <button class="timer-action" id="timerStart">Start</button>
+      <button class="timer-action" id="timerReset" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);">Reset</button>
+    </div>
+  </div>
+
+  <footer>
+    Focus Sound Mixer — Built with ❤️ for productivity. All sounds generated with Web Audio API.
+  </footer>
+</div>
+
+<script>
+// ===== SOUND DEFINITIONS =====
+const SOUNDS = [
+  { id: 'rain', name: 'Rain', desc: 'Steady rainfall', icon: '🌧️', type: 'noise', color: [90, 140, 220] },
+  { id: 'thunder', name: 'Thunder', desc: 'Distant rumbles', icon: '⛈️', type: 'noise', color: [100, 100, 160] },
+  { id: 'wind', name: 'Wind', desc: 'Gentle breeze', icon: '💨', type: 'noise', color: [120, 180, 180] },
+  { id: 'forest', name: 'Forest', desc: 'Birds & leaves', icon: '🌲', type: 'noise', color: [80, 160, 100] },
+  { id: 'ocean', name: 'Ocean', desc: 'Wave cycles', icon: '🌊', type: 'wave', color: [60, 130, 200] },
+  { id: 'fire', name: 'Fireplace', desc: 'Crackling fire', icon: '🔥', type: 'noise', color: [200, 120, 60] },
+  { id: 'coffee', name: 'Coffee Shop', desc: 'Café ambiance', icon: '☕', type: 'noise', color: [160, 130, 100] },
+  { id: 'whitenoise', name: 'White Noise', desc: 'Full spectrum', icon: '📻', type: 'noise', color: [140, 140, 140] },
+  { id: 'pinknoise', name: 'Pink Noise', desc: 'Warm spectrum', icon: '🩷', type: 'pink', color: [200, 130, 160] },
+  { id: 'brownnoise', name: 'Brown Noise', desc: 'Deep rumble', icon: '🟤', type: 'brown', color: [140, 100, 70] },
+  { id: 'stream', name: 'Stream', desc: 'Flowing water', icon: '🏞️', type: 'noise', color: [80, 160, 200] },
+  { id: 'night', name: 'Night', desc: 'Crickets & calm', icon: '🌙', type: 'noise', color: [80, 80, 140] },
+];
+
+// ===== PRESETS =====
+const PRESETS = {
+  'deep-focus': { whitenoise: 60, brownnoise: 40, pinknoise: 30 },
+  'rainy-day': { rain: 70, thunder: 25, wind: 20 },
+  'coffee-shop': { coffee: 60, whitenoise: 20, rain: 15 },
+  'nature-walk': { forest: 50, stream: 40, wind: 30, bird: 20 },
+  'night-calm': { night: 50, brownnoise: 35, wind: 15 },
+  'clear': {}
+};
+
+// ===== AUDIO ENGINE =====
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.activeNodes = {};
+    this.isPlaying = false;
+  }
+
+  init() {
+    if (this.ctx) return;
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = 0.7;
+    this.masterGain.connect(this.ctx.destination);
+  }
+
+  createNoiseBuffer(color) {
+    const bufferSize = this.ctx.sampleRate * 4;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    if (color === 'white') {
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    } else if (color === 'pink') {
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+        b6 = white * 0.115926;
+      }
+    } else if (color === 'brown') {
+      let last = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (last + 0.02 * white) / 1.02;
+        last = data[i];
+        data[i] *= 3.5;
+      }
+    } else {
+      // colored noise via simple filtering
+      let last = 0;
+      const alpha = color === 'blue' ? 0.5 : 0.1;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = last + alpha * (white - last);
+        last = data[i];
+      }
+    }
+    return buffer;
+  }
+
+  startSound(id, type) {
+    if (this.activeNodes[id]) return;
+
+    const source = this.ctx.createBufferSource();
+    let color = 'white';
+    if (type === 'pink') color = 'pink';
+    else if (type === 'brown') color = 'brown';
+    else if (type === 'wave') color = 'brown';
+
+    source.buffer = this.createNoiseBuffer(color);
+    source.loop = true;
+
+    // Shape the sound with filters
+    const filter = this.ctx.createBiquadFilter();
+    const filter2 = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+
+    // Sound-specific shaping
+    const shapes = {
+      rain:    { f1: { type: 'lowpass', freq: 800, Q: 0.7 }, f2: { type: 'highpass', freq: 200, Q: 0.5 } },
+      thunder: { f1: { type: 'lowpass', freq: 200, Q: 1.5 }, f2: { type: 'lowpass', freq: 100, Q: 0.7 } },
+      wind:    { f1: { type: 'bandpass', freq: 400, Q: 0.3 }, f2: { type: 'lowpass', freq: 1200, Q: 0.5 } },
+      forest:  { f1: { type: 'highpass', freq: 1000, Q: 0.5 }, f2: { type: 'bandpass', freq: 3000, Q: 0.3 } },
+      ocean:   { f1: { type: 'lowpass', freq: 600, Q: 0.8 }, f2: { type: 'highpass', freq: 80, Q: 0.5 } },
+      fire:    { f1: { type: 'bandpass', freq: 300, Q: 0.5 }, f2: { type: 'lowpass', freq: 2000, Q: 0.7 } },
+      coffee:  { f1: { type: 'bandpass', freq: 600, Q: 0.4 }, f2: { type: 'lowpass', freq: 4000, Q: 0.5 } },
+      whitenoise: { f1: { type: 'allpass', freq: 1000, Q: 0.5 }, f2: { type: 'allpass', freq: 2000, Q: 0.5 } },
+      pinknoise:  { f1: { type: 'allpass', freq: 1000, Q: 0.5 }, f2: { type: 'allpass', freq: 2000, Q: 0.5 } },
+      brownnoise: { f1: { type: 'lowpass', freq: 500, Q: 0.7 }, f2: { type: 'highpass', freq: 40, Q: 0.5 } },
+      stream:  { f1: { type: 'bandpass', freq: 800, Q: 0.4 }, f2: { type: 'lowpass', freq: 3000, Q: 0.6 } },
+      night:   { f1: { type: 'bandpass', freq: 2000, Q: 0.5 }, f2: { type: 'lowpass', freq: 5000, Q: 0.5 } },
+    };
+
+    const shape = shapes[id] || shapes.whitenoise;
+    filter.type = shape.f1.type;
+    filter.frequency.value = shape.f1.freq;
+    filter.Q.value = shape.f1.Q;
+    filter2.type = shape.f2.type;
+    filter2.frequency.value = shape.f2.freq;
+    filter2.Q.value = shape.f2.Q;
+
+    // LFO for wave-like modulation (ocean)
+    if (type === 'wave') {
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.value = 0.08;
+      lfoGain.gain.value = 0.3;
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+      lfo.start();
+      this.activeNodes[id + '_lfo'] = lfo;
+      this.activeNodes[id + '_lfoGain'] = lfoGain;
+    }
+
+    source.connect(filter);
+    filter.connect(filter2);
+    filter2.connect(gain);
+    gain.connect(this.masterGain);
+    source.start();
+
+    this.activeNodes[id] = { source, filter, filter2, gain, type };
+  }
+
+  stopSound(id) {
+    const node = this.activeNodes[id];
+    if (!node) return;
+    try {
+      node.gain.gain.cancelScheduledValues(this.ctx.currentTime);
+      node.gain.gain.setValueAtTime(node.gain.gain.value, this.ctx.currentTime);
+      node.gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.3);
+      setTimeout(() => {
+        try { node.source.stop(); } catch(e){}
+        node.source.disconnect();
+        node.filter.disconnect();
+        node.filter2.disconnect();
+        node.gain.disconnect();
+      }, 350);
+    } catch(e) {}
+    delete this.activeNodes[id];
+
+    // Clean up LFO
+    if (this.activeNodes[id + '_lfo']) {
+      try { this.activeNodes[id + '_lfo'].stop(); } catch(e){}
+      delete this.activeNodes[id + '_lfo'];
+      delete this.activeNodes[id + '_lfoGain'];
+    }
+  }
+
+  setVolume(id, vol) {
+    const node = this.activeNodes[id];
+    if (!node) return;
+    const v = vol / 100;
+    node.gain.gain.cancelScheduledValues(this.ctx.currentTime);
+    node.gain.gain.setValueAtTime(node.gain.gain.value, this.ctx.currentTime);
+    node.gain.gain.linearRampToValueAtTime(v * v, this.ctx.currentTime + 0.05);
+  }
+
+  setMasterVolume(vol) {
+    if (!this.masterGain) return;
+    const v = vol / 100;
+    this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, this.ctx.currentTime);
+    this.masterGain.gain.linearRampToValueAtTime(v, this.ctx.currentTime + 0.05);
+  }
+
+  stopAll() {
+    Object.keys(this.activeNodes).forEach(id => {
+      if (!id.includes('_lfo') && !id.includes('_lfoGain')) {
+        this.stopSound(id);
+      }
+    });
+    this.isPlaying = false;
+  }
+}
+
+// ===== APP STATE =====
+const engine = new AudioEngine();
+const state = {};
+SOUNDS.forEach(s => { state[s.id] = { active: false, volume: 50 }; });
+
+// ===== RENDER =====
+function renderSounds() {
+  const grid = document.getElementById('soundsGrid');
+  grid.innerHTML = SOUNDS.map(s => `
+    <div class="sound-card ${state[s.id].active ? 'active' : ''}" data-id="${s.id}" onclick="toggleSound('${s.id}')">
+      <span class="sound-icon">${s.icon}</span>
+      <div class="sound-name">${s.name}</div>
+      <div class="sound-desc">${s.desc}</div>
+      <input type="range" class="sound-volume" min="0" max="100" value="${state[s.id].volume}"
+        onclick="event.stopPropagation()" oninput="setSoundVolume('${s.id}', this.value)">
+      <div class="volume-value">${state[s.id].volume}%</div>
+    </div>
+  `).join('');
+}
+
+// ===== CONTROLS =====
+function toggleSound(id) {
+  engine.init();
+  if (state[id].active) {
+    state[id].active = false;
+    engine.stopSound(id);
+  } else {
+    state[id].active = true;
+    const sound = SOUNDS.find(s => s.id === id);
+    engine.startSound(id, sound.type);
+    engine.setVolume(id, state[id].volume);
+  }
+  renderSounds();
+  updateMasterButton();
+}
+
+function setSoundVolume(id, val) {
+  state[id].volume = parseInt(val);
+  engine.setVolume(id, val);
+  renderSounds();
+}
+
+function updateMasterButton() {
+  const btn = document.getElementById('masterToggle');
+  const anyActive = Object.values(state).some(s => s.active);
+  btn.textContent = anyActive ? '⏸' : '▶';
+  btn.classList.toggle('playing', anyActive);
+}
+
+// Master controls
+document.getElementById('masterToggle').addEventListener('click', () => {
+  engine.init();
+  const anyActive = Object.values(state).some(s => s.active);
+  if (anyActive) {
+    SOUNDS.forEach(s => { state[s.id].active = false; });
+    engine.stopAll();
+  } else {
+    SOUNDS.forEach(s => {
+      if (state[s.id].volume > 0) {
+        state[s.id].active = true;
+        engine.startSound(s.id, s.type);
+        engine.setVolume(s.id, state[s.id].volume);
+      }
+    });
+    engine.isPlaying = true;
+  }
+  renderSounds();
+  updateMasterButton();
+});
+
+document.getElementById('masterVolume').addEventListener('input', (e) => {
+  engine.setMasterVolume(parseInt(e.target.value));
+});
+
+// ===== PRESETS =====
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    engine.init();
+    const preset = btn.dataset.preset;
+
+    // Clear all first
+    SOUNDS.forEach(s => {
+      if (state[s.id].active) {
+        state[s.id].active = false;
+        engine.stopSound(s.id);
+      }
+    });
+
+    if (preset === 'clear') {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderSounds();
+      updateMasterButton();
+      return;
+    }
+
+    const p = PRESETS[preset];
+    Object.entries(p).forEach(([id, vol]) => {
+      state[id] = { active: true, volume: vol };
+      const sound = SOUNDS.find(s => s.id === id);
+      if (sound) {
+        engine.startSound(id, sound.type);
+        engine.setVolume(id, vol);
+      }
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderSounds();
+    updateMasterButton();
+  });
+});
+
+// ===== FOCUS TIMER =====
+let timerInterval = null;
+let timerRemaining = 25 * 60;
+let timerTotal = 25 * 60;
+let timerRunning = false;
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function updateTimerDisplay() {
+  document.getElementById('focusTimer').textContent = formatTime(timerRemaining);
+}
+
+document.querySelectorAll('.timer-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (timerRunning) return;
+    const mins = parseInt(btn.dataset.minutes);
+    timerRemaining = mins * 60;
+    timerTotal = mins * 60;
+    document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateTimerDisplay();
+  });
+});
+
+document.getElementById('timerStart').addEventListener('click', () => {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('timerStart').textContent = 'Start';
+  } else {
+    timerRunning = true;
+    document.getElementById('timerStart').textContent = 'Pause';
+    timerInterval = setInterval(() => {
+      timerRemaining--;
+      updateTimerDisplay();
+      if (timerRemaining <= 0) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        document.getElementById('timerStart').textContent = 'Start';
+        // Play a gentle notification
+        engine.init();
+        playNotification();
+        // Auto-reset
+        timerRemaining = timerTotal;
+        setTimeout(updateTimerDisplay, 2000);
+      }
+    }, 1000);
+  }
+});
+
+document.getElementById('timerReset').addEventListener('click', () => {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerRemaining = timerTotal;
+  document.getElementById('timerStart').textContent = 'Start';
+  updateTimerDisplay();
+});
+
+function playNotification() {
+  try {
+    const osc = engine.ctx.createOscillator();
+    const g = engine.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 523.25;
+    g.gain.value = 0.15;
+    osc.connect(g);
+    g.connect(engine.ctx.destination);
+    osc.start();
+    setTimeout(() => { osc.frequency.value = 659.25; }, 200);
+    setTimeout(() => { osc.frequency.value = 783.99; }, 400);
+    setTimeout(() => { g.gain.linearRampToValueAtTime(0, engine.ctx.currentTime + 0.5); }, 600);
+    setTimeout(() => { osc.stop(); }, 1100);
+  } catch(e) {}
+}
+
+// ===== SESSION TIMER =====
+let sessionSeconds = 0;
+let sessionInterval = setInterval(() => {
+  sessionSeconds++;
+  const m = Math.floor(sessionSeconds / 60);
+  const s = sessionSeconds % 60;
+  document.getElementById('sessionTimer').textContent =
+    `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}, 1000);
+
+// ===== INIT =====
+renderSounds();
+</script>
+</body>
+</html>
